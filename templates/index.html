@@ -1,0 +1,412 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>APIForge AI — Generate backend APIs from plain English</title>
+<meta name="description" content="Describe your API in plain English and APIForge AI designs the schema, endpoints, code, docs, and tests for you.">
+
+<!-- Bootstrap 5 -->
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+<!-- Bootstrap Icons -->
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css">
+<!-- Fonts -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<!-- highlight.js for syntax highlighting -->
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/atom-one-dark.min.css">
+
+<link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+
+<!-- ============ NAVBAR ============ -->
+<nav class="af-nav">
+  <div class="container af-nav__inner">
+    <a class="af-brand" href="/">
+      <span class="af-brand__mark"><i class="bi bi-cpu"></i></span>
+      <span class="af-brand__text">APIForge <span>AI</span></span>
+    </a>
+    <div class="af-nav__actions">
+      <button class="af-icon-btn" id="historyToggleBtn" title="Recent projects" aria-label="Recent projects">
+        <i class="bi bi-clock-history"></i>
+      </button>
+      <button class="af-icon-btn" id="themeToggleBtn" title="Toggle theme" aria-label="Toggle dark or light theme">
+        <i class="bi bi-sun-fill" id="themeIcon"></i>
+      </button>
+    </div>
+  </div>
+</nav>
+
+<!-- ============ HISTORY DRAWER ============ -->
+<aside class="af-drawer" id="historyDrawer">
+  <div class="af-drawer__header">
+    <h5><i class="bi bi-clock-history"></i> Recent projects</h5>
+    <button class="af-icon-btn" id="historyCloseBtn" aria-label="Close"><i class="bi bi-x-lg"></i></button>
+  </div>
+  <div class="af-drawer__body" id="historyList">
+    <p class="af-muted af-drawer__empty">Your generated projects will show up here.</p>
+  </div>
+</aside>
+<div class="af-drawer-backdrop" id="drawerBackdrop"></div>
+
+<!-- ============ HERO ============ -->
+<header class="af-hero">
+  <div class="af-hero__glow"></div>
+  <div class="container">
+    <div class="af-hero__eyebrow"><i class="bi bi-lightning-charge-fill"></i> AI-powered backend generation</div>
+    <h1 class="af-hero__title">
+      Describe your API.<br>
+      <span class="af-hero__title--accent">Ship the backend.</span>
+    </h1>
+    <p class="af-hero__subtitle">
+      Tell APIForge AI what you're building in plain English. It designs the schema, writes the
+      CRUD endpoints, generates working code, documentation, and tests — end to end, in seconds.
+    </p>
+
+    <!-- Signature element: the generation pipeline, animated -->
+    <div class="af-pipeline" id="pipeline" aria-hidden="true">
+      <div class="af-pipeline__node"><i class="bi bi-person-fill"></i><span>User</span></div>
+      <div class="af-pipeline__line"><span class="af-pipeline__dot"></span></div>
+      <div class="af-pipeline__node"><i class="bi bi-window"></i><span>Frontend</span></div>
+      <div class="af-pipeline__line"><span class="af-pipeline__dot"></span></div>
+      <div class="af-pipeline__node"><i class="bi bi-hdd-network-fill"></i><span>Flask Backend</span></div>
+      <div class="af-pipeline__line"><span class="af-pipeline__dot"></span></div>
+      <div class="af-pipeline__node"><i class="bi bi-stars"></i><span>OpenAI</span></div>
+      <div class="af-pipeline__line"><span class="af-pipeline__dot"></span></div>
+      <div class="af-pipeline__node af-pipeline__node--final"><i class="bi bi-box-seam-fill"></i><span>Generated API</span></div>
+    </div>
+
+    <!-- ============ GENERATE FORM ============ -->
+    <form id="generateForm" class="af-card af-form" novalidate>
+      <div class="row g-3">
+        <div class="col-12">
+          <label class="af-label" for="projectName">Project name</label>
+          <input type="text" class="form-control af-input" id="projectName" placeholder="e.g. TaskFlow" maxlength="100" required>
+        </div>
+
+        <div class="col-12">
+          <label class="af-label" for="description">
+            Project description
+            <span class="af-label__hint">— describe the entities, features, and behavior you need</span>
+          </label>
+          <textarea class="form-control af-input af-textarea" id="description" rows="5" maxlength="2000"
+            placeholder="e.g. A task manager where users create boards, add lists, and drag cards between them. Cards have a title, description, due date, and assignee..." required></textarea>
+          <div class="af-textarea__footer">
+            <div class="af-examples" id="examplePrompts">
+              <span class="af-examples__label">Try:</span>
+              <button type="button" class="af-chip" data-example="A task manager API where users create boards, lists, and cards with due dates and assignees.">Task manager</button>
+              <button type="button" class="af-chip" data-example="A bookstore inventory API tracking authors, books, stock levels, and customer orders.">Bookstore</button>
+              <button type="button" class="af-chip" data-example="A ride-sharing API that matches drivers to riders and tracks live trip status.">Ride-sharing</button>
+              <button type="button" class="af-chip" data-example="A blogging platform API with posts, comments, tags, and user profiles.">Blog platform</button>
+            </div>
+            <span class="af-char-counter"><span id="charCount">0</span> / 2000</span>
+          </div>
+        </div>
+
+        <div class="col-6 col-md-3">
+          <label class="af-label" for="language">Language</label>
+          <select class="form-select af-input" id="language">
+            <option value="Python" selected>Python</option>
+            <option value="Java">Java</option>
+            <option value="Node">Node</option>
+          </select>
+        </div>
+
+        <div class="col-6 col-md-3">
+          <label class="af-label" for="framework">Framework</label>
+          <select class="form-select af-input" id="framework">
+            <option value="Flask" selected>Flask</option>
+            <option value="FastAPI">FastAPI</option>
+            <option value="Express">Express</option>
+          </select>
+        </div>
+
+        <div class="col-6 col-md-3">
+          <label class="af-label" for="database">Database</label>
+          <select class="form-select af-input" id="database">
+            <option value="SQLite" selected>SQLite</option>
+            <option value="PostgreSQL">PostgreSQL</option>
+            <option value="MySQL">MySQL</option>
+          </select>
+        </div>
+
+        <div class="col-6 col-md-3">
+          <label class="af-label" for="auth">Authentication</label>
+          <select class="form-select af-input" id="auth">
+            <option value="None" selected>None</option>
+            <option value="JWT">JWT</option>
+          </select>
+        </div>
+
+        <div class="col-12 af-form__submit-row">
+          <div class="af-form__error" id="formError"></div>
+          <button type="submit" class="af-btn af-btn--primary af-btn--lg" id="generateBtn">
+            <i class="bi bi-magic"></i> Generate API
+          </button>
+        </div>
+      </div>
+    </form>
+  </div>
+</header>
+
+<!-- ============ LOADING OVERLAY ============ -->
+<div class="af-loading" id="loadingOverlay">
+  <div class="af-loading__card">
+    <div class="af-loading__spinner"><span></span><span></span><span></span></div>
+    <p class="af-loading__title" id="loadingTitle">Forging your API...</p>
+    <p class="af-loading__subtitle" id="loadingSubtitle">Designing schema, endpoints, and code</p>
+  </div>
+</div>
+
+<!-- ============ RESULTS ============ -->
+<main class="af-results" id="resultsSection">
+  <div class="container">
+    <div class="af-results__header">
+      <div>
+        <h2 class="af-results__title" id="resultProjectName">Your generated backend</h2>
+        <p class="af-muted" id="resultMeta"></p>
+      </div>
+      <div class="af-results__actions">
+        <button class="af-btn af-btn--ghost" id="copyAllBtn"><i class="bi bi-copy"></i> Copy all</button>
+        <button class="af-btn af-btn--ghost" id="downloadAllBtn"><i class="bi bi-file-earmark-arrow-down"></i> Download docs (.txt)</button>
+      </div>
+    </div>
+
+    <!-- Tabs -->
+    <ul class="nav af-tabs" id="resultTabs" role="tablist">
+      <li class="nav-item" role="presentation">
+        <button class="af-tab active" data-bs-toggle="tab" data-bs-target="#tab-folder" type="button" role="tab">
+          <i class="bi bi-folder2-open"></i> Folder Structure
+        </button>
+      </li>
+      <li class="nav-item" role="presentation">
+        <button class="af-tab" data-bs-toggle="tab" data-bs-target="#tab-database" type="button" role="tab">
+          <i class="bi bi-database"></i> Database
+        </button>
+      </li>
+      <li class="nav-item" role="presentation">
+        <button class="af-tab" data-bs-toggle="tab" data-bs-target="#tab-endpoints" type="button" role="tab">
+          <i class="bi bi-signpost-split"></i> Endpoints
+        </button>
+      </li>
+      <li class="nav-item" role="presentation">
+        <button class="af-tab" data-bs-toggle="tab" data-bs-target="#tab-code" type="button" role="tab">
+          <i class="bi bi-code-slash"></i> Code
+        </button>
+      </li>
+      <li class="nav-item" role="presentation">
+        <button class="af-tab" data-bs-toggle="tab" data-bs-target="#tab-tests" type="button" role="tab">
+          <i class="bi bi-check2-square"></i> Tests
+        </button>
+      </li>
+      <li class="nav-item" role="presentation">
+        <button class="af-tab" data-bs-toggle="tab" data-bs-target="#tab-docs" type="button" role="tab">
+          <i class="bi bi-journal-text"></i> Documentation
+        </button>
+      </li>
+      <li class="nav-item" role="presentation">
+        <button class="af-tab" data-bs-toggle="tab" data-bs-target="#tab-readme" type="button" role="tab">
+          <i class="bi bi-file-earmark-text"></i> README
+        </button>
+      </li>
+      <li class="nav-item" role="presentation">
+        <button class="af-tab" data-bs-toggle="tab" data-bs-target="#tab-security" type="button" role="tab">
+          <i class="bi bi-shield-check"></i> Security
+        </button>
+      </li>
+    </ul>
+
+    <div class="tab-content af-tab-content">
+
+      <!-- Folder Structure -->
+      <div class="tab-pane fade show active" id="tab-folder" role="tabpanel">
+        <div class="af-section-card">
+          <div class="af-section-card__header">
+            <h4><i class="bi bi-folder2-open"></i> Folder Structure</h4>
+            <div class="af-section-card__actions">
+              <button class="af-btn af-btn--sm" data-copy-target="folder_structure"><i class="bi bi-clipboard"></i> Copy</button>
+              <button class="af-btn af-btn--sm" data-download-target="folder_structure" data-filename="folder-structure.txt"><i class="bi bi-download"></i></button>
+            </div>
+          </div>
+          <pre class="af-code"><code class="language-plaintext" id="out-folder_structure"></code></pre>
+        </div>
+      </div>
+
+      <!-- Database -->
+      <div class="tab-pane fade" id="tab-database" role="tabpanel">
+        <div class="af-section-card">
+          <div class="af-section-card__header">
+            <h4><i class="bi bi-diagram-3"></i> Database Schema</h4>
+            <div class="af-section-card__actions">
+              <button class="af-btn af-btn--sm" data-copy-target="database_schema"><i class="bi bi-clipboard"></i> Copy</button>
+              <button class="af-btn af-btn--sm" data-download-target="database_schema" data-filename="database-schema.txt"><i class="bi bi-download"></i></button>
+            </div>
+          </div>
+          <pre class="af-code"><code class="language-plaintext" id="out-database_schema"></code></pre>
+        </div>
+
+        <div class="af-section-card">
+          <div class="af-section-card__header">
+            <h4><i class="bi bi-table"></i> SQL CREATE TABLE Statements</h4>
+            <div class="af-section-card__actions">
+              <button class="af-btn af-btn--sm" data-copy-target="sql_statements"><i class="bi bi-clipboard"></i> Copy</button>
+              <button class="af-btn af-btn--sm" data-download-target="sql_statements" data-filename="schema.sql"><i class="bi bi-download"></i></button>
+            </div>
+          </div>
+          <pre class="af-code"><code class="language-sql" id="out-sql_statements"></code></pre>
+        </div>
+
+        <div class="af-section-card">
+          <div class="af-section-card__header">
+            <h4><i class="bi bi-boxes"></i> Models</h4>
+            <div class="af-section-card__actions">
+              <button class="af-btn af-btn--sm" data-copy-target="models"><i class="bi bi-clipboard"></i> Copy</button>
+              <button class="af-btn af-btn--sm" data-download-target="models" data-filename="models.txt"><i class="bi bi-download"></i></button>
+            </div>
+          </div>
+          <pre class="af-code"><code class="language-python" id="out-models"></code></pre>
+        </div>
+      </div>
+
+      <!-- Endpoints -->
+      <div class="tab-pane fade" id="tab-endpoints" role="tabpanel">
+        <div class="af-section-card">
+          <div class="af-section-card__header">
+            <h4><i class="bi bi-signpost-split"></i> CRUD API Endpoints</h4>
+            <div class="af-section-card__actions">
+              <button class="af-btn af-btn--sm" data-copy-target="endpoints"><i class="bi bi-clipboard"></i> Copy</button>
+              <button class="af-btn af-btn--sm" data-download-target="endpoints" data-filename="endpoints.txt"><i class="bi bi-download"></i></button>
+            </div>
+          </div>
+          <pre class="af-code"><code class="language-plaintext" id="out-endpoints"></code></pre>
+        </div>
+
+        <div class="row g-3">
+          <div class="col-md-6">
+            <div class="af-section-card">
+              <div class="af-section-card__header">
+                <h4><i class="bi bi-arrow-up-right-square"></i> Example Request</h4>
+                <div class="af-section-card__actions">
+                  <button class="af-btn af-btn--sm" data-copy-target="example_request"><i class="bi bi-clipboard"></i> Copy</button>
+                </div>
+              </div>
+              <pre class="af-code"><code class="language-http" id="out-example_request"></code></pre>
+            </div>
+          </div>
+          <div class="col-md-6">
+            <div class="af-section-card">
+              <div class="af-section-card__header">
+                <h4><i class="bi bi-arrow-down-left-square"></i> Example Response</h4>
+                <div class="af-section-card__actions">
+                  <button class="af-btn af-btn--sm" data-copy-target="example_response"><i class="bi bi-clipboard"></i> Copy</button>
+                </div>
+              </div>
+              <pre class="af-code"><code class="language-json" id="out-example_response"></code></pre>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Code -->
+      <div class="tab-pane fade" id="tab-code" role="tabpanel">
+        <div class="af-section-card">
+          <div class="af-section-card__header">
+            <h4><i class="bi bi-code-slash"></i> Server Code</h4>
+            <div class="af-section-card__actions">
+              <button class="af-btn af-btn--sm" data-copy-target="server_code"><i class="bi bi-clipboard"></i> Copy</button>
+              <button class="af-btn af-btn--sm" data-download-target="server_code" data-filename="server-code.txt"><i class="bi bi-download"></i></button>
+            </div>
+          </div>
+          <pre class="af-code"><code class="language-python" id="out-server_code"></code></pre>
+        </div>
+      </div>
+
+      <!-- Tests -->
+      <div class="tab-pane fade" id="tab-tests" role="tabpanel">
+        <div class="af-section-card">
+          <div class="af-section-card__header">
+            <h4><i class="bi bi-check2-square"></i> Test Cases</h4>
+            <div class="af-section-card__actions">
+              <button class="af-btn af-btn--sm" data-copy-target="test_cases"><i class="bi bi-clipboard"></i> Copy</button>
+              <button class="af-btn af-btn--sm" data-download-target="test_cases" data-filename="test-cases.txt"><i class="bi bi-download"></i></button>
+            </div>
+          </div>
+          <pre class="af-code"><code class="language-python" id="out-test_cases"></code></pre>
+        </div>
+      </div>
+
+      <!-- Documentation -->
+      <div class="tab-pane fade" id="tab-docs" role="tabpanel">
+        <div class="af-section-card">
+          <div class="af-section-card__header">
+            <h4><i class="bi bi-journal-text"></i> API Documentation</h4>
+            <div class="af-section-card__actions">
+              <button class="af-btn af-btn--sm" data-copy-target="api_documentation"><i class="bi bi-clipboard"></i> Copy</button>
+              <button class="af-btn af-btn--sm" data-download-target="api_documentation" data-filename="API-documentation.md"><i class="bi bi-download"></i></button>
+            </div>
+          </div>
+          <pre class="af-code"><code class="language-markdown" id="out-api_documentation"></code></pre>
+        </div>
+      </div>
+
+      <!-- README -->
+      <div class="tab-pane fade" id="tab-readme" role="tabpanel">
+        <div class="af-section-card">
+          <div class="af-section-card__header">
+            <h4><i class="bi bi-file-earmark-text"></i> README.md</h4>
+            <div class="af-section-card__actions">
+              <button class="af-btn af-btn--sm" data-copy-target="readme"><i class="bi bi-clipboard"></i> Copy</button>
+              <button class="af-btn af-btn--sm" data-download-target="readme" data-filename="README.md"><i class="bi bi-download"></i></button>
+            </div>
+          </div>
+          <pre class="af-code"><code class="language-markdown" id="out-readme"></code></pre>
+        </div>
+      </div>
+
+      <!-- Security -->
+      <div class="tab-pane fade" id="tab-security" role="tabpanel">
+        <div class="af-section-card">
+          <div class="af-section-card__header">
+            <h4><i class="bi bi-shield-check"></i> Security Recommendations</h4>
+            <div class="af-section-card__actions">
+              <button class="af-btn af-btn--sm" data-copy-target="security_recommendations"><i class="bi bi-clipboard"></i> Copy</button>
+              <button class="af-btn af-btn--sm" data-download-target="security_recommendations" data-filename="security-recommendations.txt"><i class="bi bi-download"></i></button>
+            </div>
+          </div>
+          <pre class="af-code"><code class="language-plaintext" id="out-security_recommendations"></code></pre>
+        </div>
+
+        <div class="af-section-card">
+          <div class="af-section-card__header">
+            <h4><i class="bi bi-signpost-2"></i> Future Improvements</h4>
+            <div class="af-section-card__actions">
+              <button class="af-btn af-btn--sm" data-copy-target="future_improvements"><i class="bi bi-clipboard"></i> Copy</button>
+            </div>
+          </div>
+          <pre class="af-code"><code class="language-plaintext" id="out-future_improvements"></code></pre>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</main>
+
+<!-- ============ TOAST ============ -->
+<div class="af-toast" id="toast"></div>
+
+<!-- ============ FOOTER ============ -->
+<footer class="af-footer">
+  <div class="container af-footer__inner">
+    <span>APIForge AI &mdash; generate backend APIs from natural language.</span>
+    <span class="af-muted">Built with Flask + OpenAI</span>
+  </div>
+</footer>
+
+<!-- Scripts -->
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+<script src="{{ url_for('static', filename='js/main.js') }}"></script>
+</body>
+</html>
