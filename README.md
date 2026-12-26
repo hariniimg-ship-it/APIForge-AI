@@ -113,7 +113,7 @@ Chennai Institute of Technology
 
 <div align="center">
 
-Copyright © 2026 Harinii M G Taarunika V. All rights reserved.
+Copyright © 2026 Harinii M G. All rights reserved.
 
 </div>
 
