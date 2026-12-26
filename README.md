@@ -102,7 +102,7 @@ Follow the project's configured startup command to launch the Flask application.
 
 ## Developer
 
-**Harinii M G Taarunika V**
+**Harinii M G**
 
 Computer Science and Engineering (AI & ML)  
 Chennai Institute of Technology
